@@ -1,4 +1,4 @@
-"""Run the whole pipeline: generate, clean, load to SQL, analyse, chart."""
+"""Run the whole pipeline: generate, clean, load to SQL, analyse, chart, build the dashboard."""
 from pathlib import Path
 
 import matplotlib
@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 
 from src.analyse import basket_rules, rfm
 from src.clean import clean
+from src.dashboard import build, payload
 from src.generate_data import generate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +56,9 @@ def main() -> None:
     save_bar(top.iloc[::-1], "Revenue by product", "top_products.png", "RM")
     save_bar(customers["segment"].value_counts().iloc[::-1],
              "Customers by RFM segment", "segments.png", "Customers")
+
+    page = build(payload(df, report, queries["monthly_revenue"], queries["top_products"], customers), ROOT)
+    print(f"Wrote {page.relative_to(ROOT)}")
 
     print("Data quality report:", report)
     print(rules.head(8).to_string(index=False))

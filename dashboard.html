@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Build a shopping basket and see what sells with it. Basket analysis, customer segments and sales for a made-up shop.">
+<title>Retail Sales Analytics</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* A sundry shop: yellow shelf tags and a till receipt. Tags and paper keep their own colours in dark mode. */
+:root{color-scheme:light;--page:#f2f3f5;--surface:#fff;--ink:#1c1b17;--ink2:#5b5a55;--grid:#e4e4e2;--axis:#b9b8b3;--mute:#b4b8bf;--red:#b5121b;--tag:#ffd21f;--tagink:#1c1b17;--paper:#fff3c9;--head:"Barlow Condensed","Arial Narrow",sans-serif}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#131416;--surface:#1f2124;--ink:#f0efea;--ink2:#b0afa9;--grid:#34363a;--axis:#585b60;--mute:#565b63;--red:#ff7168;--paper:#f7f4ea}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:0 20px}
+h1,h2,h3,p,dl,dd,ul,figure{margin:0}
+h1,h2,h3{font-family:var(--head);font-weight:700;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.7rem,7vw,4.6rem);letter-spacing:-.01em}h2{font-size:2.2rem}h3{font-size:1.45rem}
+.top{background:var(--tag);color:var(--tagink);padding:34px 0 120px}.top p{max-width:60ch;margin-top:12px;font-size:1.12rem}
+section{padding-top:52px}section>p{color:var(--ink2);max-width:68ch;margin-top:6px}
+.panel{background:var(--surface);padding:24px;margin-top:18px;border-radius:6px;min-width:0}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.till{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;margin-top:-88px;align-items:start}
+.shelf{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.tag{width:100%;height:100%;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;text-align:left;padding:12px 14px;border:0;border-radius:4px;background:var(--tag);color:var(--tagink);box-shadow:inset 0 -5px 0 #b5121b;transition:translate .12s}
+.tag:hover{translate:0 -3px}.tag span{font-weight:600;line-height:1.2}.tag b{font:700 2.1rem/1 var(--head)}.tag small{font:600 1.05rem/1 var(--head);margin-right:3px}
+.tag[aria-pressed=true]{background:#b5121b;color:#fff;box-shadow:inset 0 -5px 0 var(--tag)}.tag[aria-pressed=true] span::before{content:"✓ "}
+.receipt{background:var(--paper);color:#1c1b17;padding:26px 24px 34px;position:relative;
+ -webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 0 100%/14px 7px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 0 100%/14px 7px repeat-x}
+.slip{font:600 1rem/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace}.slip div{display:flex;justify-content:space-between;gap:12px}.slip .sum{border-top:2px dashed #8c8a80;margin-top:8px;padding-top:8px;font-weight:700}
+.receipt h3{margin:20px 0 4px;font-size:1.6rem}.receipt p{color:#4c4a42}
+.with{list-style:none;padding:0;margin-top:12px;display:grid;gap:14px}
+.with .name{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}.with button,.clear{border:2px solid #1c1b17;background:none;color:#1c1b17;border-radius:4px;padding:3px 14px;min-height:40px;font-weight:600}.with button:hover,.clear:hover{background:#1c1b17;color:#fff}
+.pair{display:grid;grid-template-columns:7.2em 1fr 3em;gap:3px 10px;align-items:center;margin-top:6px;font-size:.95rem;line-height:1.25}.pair i{display:block;height:13px;border-radius:0 3px 3px 0;background:#b5121b}.pair i.usual{background:#a9a698}.pair b{text-align:right}
+.clear{margin-top:18px}.peek{display:none}
+
+.segs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.seg{border:2px solid transparent;border-radius:6px;background:var(--surface);padding:16px;text-align:left;display:flex;flex-direction:column}.seg:hover{border-color:var(--axis)}.seg[aria-pressed=true]{border-color:var(--red)}
+.seg strong{display:block;font:700 1.5rem/1.1 var(--head)}.seg[aria-pressed=true] strong{color:var(--red)}.seg span{display:block;color:var(--ink2);line-height:1.35;margin-top:4px}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:32px}.two>*{min-width:0}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;margin:16px 0}.facts dt{color:var(--ink2);line-height:1.3}.facts dd{font:700 2rem/1.1 var(--head)}
+.do{border-top:1px solid var(--grid);padding-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--ink2);font-size:.95rem;margin-bottom:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.chart svg{display:block;width:100%;overflow:visible;touch-action:pan-y}.chart text{fill:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;width:100%;padding:5px 6px;border:0;background:none;text-align:left;border-radius:4px}.bar:hover{background:var(--grid)}
+.bar .t{display:flex;align-items:center;gap:8px}.bar i{height:18px;border-radius:0 4px 4px 0;background:var(--mute);flex:none}.bar[aria-pressed=true] i{background:var(--red)}.bar[aria-pressed=true]{font-weight:700}.bar b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.count{max-width:620px}.count div{display:grid;grid-template-columns:1fr auto;gap:0 20px;padding:10px 0;border-top:1px solid var(--grid)}.count div:first-child{border:0}.count dt{font-weight:600}.count dd{font:700 1.4rem/1.3 var(--head);text-align:right}.count small{grid-column:1/-1;color:var(--ink2);font-size:.97rem}.count .end{border-top:3px solid var(--ink)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;padding:6px 0;width:max-content}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 12px;border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left;padding-left:0}
+.notes ul{padding-left:20px;max-width:74ch;margin-top:10px}.notes li{margin:6px 0}
+footer{padding:44px 0;color:var(--ink2)}a{color:inherit}
+#tip{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);padding:8px 12px;border-radius:4px;line-height:1.4;font-size:.95rem;max-width:260px;opacity:0}#tip.on{opacity:1}
+@media(max-width:860px){.peek{display:flex;justify-content:space-between;gap:12px;position:sticky;bottom:10px;margin-top:14px;padding:12px 16px;background:#1c1b17;color:#fff;border-radius:4px;font-weight:600;box-shadow:0 0 0 2px #fff}.receipt{scroll-margin-top:14px}.till,.two{grid-template-columns:1fr}.segs{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.wrap{padding:0 14px}.panel{padding:18px 14px}.shelf{grid-template-columns:1fr 1fr;gap:10px}.segs{gap:8px}.seg{padding:12px}.bar{grid-template-columns:104px 1fr}.receipt{padding-inline:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<h1>What sells together?</h1>
+<p>Put products in the basket and see what other shoppers bought with them. <strong>The shop and its data are made up</strong> to demonstrate the method, so nothing here is a real business finding.</p>
+</div></header>
+<main class="wrap">
+<div class="panel till">
+  <div><h2>Pick from the shelf</h2><ul class="shelf" id="shelf"></ul><a class="peek" href="#receipt"><span id="peek"></span><span>See why</span></a></div>
+  <div class="receipt" id="receipt"></div>
+</div>
+
+<section><h2>Which customers need attention?</h2>
+<p>Customers are grouped by how recently they bought, how often, and how much they spent. Choose a group.</p>
+<div class="segs" id="segs"></div>
+<div class="panel two"><div><div class="legend" id="slegend"></div><div class="chart" id="dots"></div></div><div id="about"></div></div>
+</section>
+
+<section><h2>What brings in the money?</h2>
+<p>Choose a product to see its sales by month, or all products together.</p>
+<div class="panel two"><div><h3 id="ltitle"></h3><p id="lsays" style="color:var(--ink2);margin:4px 0 14px"></p><div class="chart" id="line"></div>
+<details><summary>Show as a table</summary><div class="scroll" id="ltable"></div></details></div>
+<div><h3>Sales by product, 2025</h3><div id="bars" style="margin-top:12px"></div></div></div>
+</section>
+
+<section><h2>How the data was cleaned</h2>
+<p>The raw file has mistakes on purpose. Every row that was removed is counted here.</p>
+<div class="panel"><dl class="count" id="count"></dl></div>
+</section>
+
+<section class="notes"><h2>Before you rely on this</h2>
+<ul>
+<li>The data is generated by a script. Three pairs were planted on purpose: bread and eggs, coffee and biscuits, notebooks and pens. The analysis finds all three.</li>
+<li>Sales by month have no planted pattern. The ups and downs are random.</li>
+<li>"Bought together" does not mean one product causes the other to sell.</li>
+<li>The suggested actions for customer groups are general ideas and do not come from the data.</li>
+</ul></section>
+</main>
+<footer><div class="wrap">Built by Muhammad Luqman. <a href="https://github.com/Mloqiii/retail-sales-analytics">Code and method</a></div></footer>
+<div id="tip" aria-hidden="true"></div><div id="live" class="sr" role="status"></div>
+<script>
+const D=__DATA__;
+const $=i=>document.getElementById(i),n0=v=>Math.round(v).toLocaleString('en'),rm=v=>'RM '+n0(v),pc=v=>Math.round(v*100)+'%';
+const P=D.products,N=D.baskets.length,TOTAL=D.revenue.reduce((a,b)=>a+b,0),MON=D.months.map(m=>new Date(m+'-01T00:00Z').toLocaleString('en',{month:'short',timeZone:'UTC'}));
+const have=m=>D.baskets.reduce((s,b)=>s+((b&m)===m),0),usual=P.map((_,i)=>have(1<<i)/N);
+const tip=$('tip');
+function show(e,html){tip.innerHTML=html;tip.classList.add('on');tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14))+'px';tip.style.top=(e.clientY-tip.offsetHeight-12<8?e.clientY+18:e.clientY-tip.offsetHeight-12)+'px'}
+const hide=()=>tip.classList.remove('on');addEventListener('scroll',hide,{passive:true});
+
+/* ---- Basket ---- */
+const MIN=30; // fewer orders than this is too few to trust
+let picked=[P.findIndex(p=>p.name==='Bread')];
+$('shelf').innerHTML=P.map((p,i)=>`<li><button class="tag" data-i="${i}"><span>${p.name}</span><b><small>RM</small>${p.price.toFixed(2)}</b></button></li>`).join('');
+$('shelf').onclick=e=>{const b=e.target.closest('.tag');if(b)toggle(+b.dataset.i)};
+function toggle(i){picked=picked.includes(i)?picked.filter(x=>x!==i):[...picked,i];basket()}
+function basket(){
+  document.querySelectorAll('.tag').forEach((b,i)=>b.setAttribute('aria-pressed',picked.includes(i)));
+  const R=$('receipt');
+  if(!picked.length){R.innerHTML='<h3 style="margin-top:0">The basket is empty</h3><p>Pick a product from the shelf to start.</p>';$('peek').textContent=$('live').textContent='The basket is empty';return}
+  const mask=picked.reduce((m,i)=>m|1<<i,0),n=have(mask),one=picked.length===1,what=one?P[picked[0]].name:'all of these';
+  const rest=n<MIN?[]:P.map((p,i)=>{const c=have(mask|1<<i);return{i,p,c,conf:c/n,lift:c/n/usual[i]}}).filter(x=>!picked.includes(x.i)&&x.c>=10&&x.lift>=1.2).sort((a,b)=>b.lift-a.lift).slice(0,3);
+  const lines=picked.map(i=>`<div><span>${P[i].name}</span><span>${P[i].price.toFixed(2)}</span></div>`).join(''),sum=picked.reduce((s,i)=>s+P[i].price,0);
+  const say=n<MIN?`<h3>Too few orders to tell</h3><p>Only ${n} of ${n0(N)} orders ${n===1?'has':'have'} ${what}. Take something out of the basket.</p>`
+    :rest.length?`<h3>Offer ${rest[0].p.name} next</h3><p>${n0(n)} orders have ${what}. Compare how often they also have:</p><ul class="with">${rest.map(x=>{const top=Math.max(x.conf,usual[x.i]);return`<li><div class="name"><span>${x.p.name}, ${x.lift.toFixed(1)} times as likely</span><button data-add="${x.i}" aria-label="Add ${x.p.name} to the basket">Add</button></div><div class="pair"><span>These orders</span><i style="width:${x.conf/top*100}%"></i><b>${pc(x.conf)}</b><span>All orders</span><i class="usual" style="width:${usual[x.i]/top*100}%"></i><b>${pc(usual[x.i])}</b></div></li>`}).join('')}</ul>`
+    :`<h3>Nothing stands out</h3><p>${n0(n)} orders have ${what}. No other product is bought with ${one?'it':'them'} much more often than usual.</p>`;
+  R.innerHTML=`<div class="slip">${lines}<div class="sum"><span>Total, one of each</span><span>RM ${sum.toFixed(2)}</span></div></div>${say}<button class="clear">Empty the basket</button>`;
+  $('peek').textContent=$('live').textContent=R.querySelector('h3').textContent;
+}
+$('receipt').onclick=e=>{const a=e.target.closest('[data-add]');if(a){toggle(+a.dataset.add);$('receipt').querySelector('button').focus()}else if(e.target.closest('.clear')){picked=[];basket();document.querySelector('.tag').focus()}};
+
+/* ---- Charts ---- */
+function nice(max,k=4){const r=max/k,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(m=>m*p>=r)*p,t=[];for(let v=0;v<max+s*.999;v+=s)t.push(v);return t}
+function grid(W,H,L,R,T,B,ticks,f){const top=ticks.at(-1),Y=v=>H-B-(H-T-B)*v/top;return{Y,svg:ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--${v?'grid':'axis'})"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${f(v)}</text>`).join('')}}
+const k=v=>v>=1000?(v/1000)+'K':v;
+
+const TEXT={
+ 'Champions':['Bought recently, and among the strongest for number of orders and spending.','Thank them first: early access or a small reward. Avoid discounts they do not need.'],
+ 'At risk':['Used to buy often and spend well, but have not bought for a while.','Contact this group first. It is small, and each customer is worth a lot.'],
+ 'Regular':['Everyone in between: active, but not among the strongest or the quietest.','Encourage one more visit, for example with the product pairs above.'],
+ 'Lapsed':['Bought rarely, spent little and have not been back for a while.','Send one low-cost reminder. Do not spend much here.']};
+const med=a=>{a=[...a].sort((x,y)=>x-y);const h=(a.length-1)/2;return(a[Math.floor(h)]+a[Math.ceil(h)])/2};
+const S=D.segments.map((name,i)=>{const c=D.customers.filter(x=>x[3]===i),sum=c.reduce((a,x)=>a+x[2],0);return{name,n:c.length,sum,share:sum/TOTAL,days:med(c.map(x=>x[0])),spend:sum/c.length}});
+let seg=D.segments.indexOf('At risk');
+$('segs').innerHTML=S.map((s,i)=>`<button class="seg" data-i="${i}"><strong>${s.name}</strong><span>${n0(s.n)} customers bring in ${pc(s.share)} of sales</span></button>`).join('');
+$('segs').onclick=e=>{const b=e.target.closest('.seg');if(b){seg=+b.dataset.i;segments()}};
+function segments(){
+  document.querySelectorAll('.seg').forEach((b,i)=>b.setAttribute('aria-pressed',i===seg));
+  const s=S[seg],t=TEXT[s.name];
+  $('about').innerHTML=`<h3>${s.name}</h3><p style="margin-top:6px">${t[0]}</p><dl class="facts"><div><dt>Customers</dt><dd>${pc(s.n/D.customers.length)}</dd></div><div><dt>Sales</dt><dd>${pc(s.share)}</dd></div><div><dt>Average spent</dt><dd>${rm(s.spend)}</dd></div><div><dt>Days since last order (middle customer)</dt><dd>${n0(s.days)}</dd></div></dl><div class="do"><h3>What to do</h3><p style="margin-top:6px">${t[1]}</p></div>`;
+  $('slegend').innerHTML=`<span><i style="background:var(--red)"></i>${s.name}</span><span><i style="background:var(--mute)"></i>Other customers</span>`;
+  const W=$('dots').clientWidth,H=360,L=48,R=10,T=26,B=44,xt=nice(Math.max(...D.customers.map(c=>c[0])),W<500?3:5),g=grid(W,H,L,R,T,B,nice(Math.max(...D.customers.map(c=>c[2]))),k),X=v=>L+(W-L-R)*v/xt.at(-1);
+  const dot=c=>`<circle cx="${X(c[0]).toFixed(1)}" cy="${g.Y(c[2]).toFixed(1)}" r="4" fill="var(--${c[3]===seg?'red':'mute'})" fill-opacity="${c[3]===seg?.8:.4}"/>`;
+  $('dots').innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Each dot is a customer. ${s.name}: ${n0(s.n)} customers, average spent ${rm(s.spend)}, ${n0(s.days)} days since last order for the middle customer."><text x="0" y="12">Total spent (RM)</text>${g.svg}${xt.map(v=>`<text x="${X(v)}" y="${H-B+18}" text-anchor="${v===xt.at(-1)?'end':'middle'}">${v}</text>`).join('')}<text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">Days since last order</text>${D.customers.filter(c=>c[3]!==seg).map(dot).join('')}${D.customers.filter(c=>c[3]===seg).map(dot).join('')}</svg>`;
+  const svg=$('dots').firstChild;svg.onpointerleave=hide;
+  svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m,d=300;for(const c of D.customers){const q=(X(c[0])-x)**2+(g.Y(c[2])-y)**2;if(q<d){d=q;m=c}}m?show(e,`<b>${D.segments[m[3]]}</b><br>${rm(m[2])} over ${m[1]} order${m[1]===1?'':'s'}<br>Last order ${m[0]} day${m[0]===1?'':'s'} ago`):hide()};
+}
+
+let prod=-1;
+const max=P[0].revenue;
+$('bars').innerHTML=`<button class="bar" data-i="-1"><span>All products</span><span class="t"><b>${rm(TOTAL)}</b></span></button>`+P.map((p,i)=>`<button class="bar" data-i="${i}"><span>${p.name}</span><span class="t"><i style="width:calc((100% - 82px)*${p.revenue/max})"></i><b>${rm(p.revenue)}</b></span></button>`).join('');
+$('bars').onclick=e=>{const b=e.target.closest('.bar');if(b){prod=+b.dataset.i;sales()}};
+function sales(){
+  document.querySelectorAll('.bar').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===prod));
+  const v=prod<0?D.revenue:P[prod].monthly,name=prod<0?'All products':P[prod].name,hi=v.indexOf(Math.max(...v)),lo=v.indexOf(Math.min(...v));
+  $('ltitle').textContent=`${name} by month`;
+  $('lsays').textContent=`Best month: ${MON[hi]} (${rm(v[hi])}). Quietest: ${MON[lo]} (${rm(v[lo])}).${prod<0?'':` ${pc(P[prod].revenue/TOTAL)} of all sales, ${n0(P[prod].units)} units.`}`;
+  const W=$('line').clientWidth,H=320,L=48,R=14,T=26,B=28,g=grid(W,H,L,R,T,B,nice(Math.max(...v)),k),X=i=>L+(W-L-R)*i/11,pts=v.map((y,i)=>`${X(i).toFixed(1)} ${g.Y(y).toFixed(1)}`).join('L');
+  const mark=(i,d)=>`<circle cx="${X(i)}" cy="${g.Y(v[i])}" r="5" fill="var(--red)" stroke="var(--surface)" stroke-width="2"/><text x="${X(i)}" y="${g.Y(v[i])+d}" text-anchor="${i<1?'start':i>10?'end':'middle'}" style="fill:var(--ink);font-weight:600">${n0(v[i])}</text>`;
+  $('line').innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" tabindex="0" aria-label="${name} by month. ${$('lsays').textContent}"><text x="0" y="12">Sales (RM)</text>${g.svg}<path d="M${pts}L${X(11)} ${g.Y(0)}L${X(0)} ${g.Y(0)}z" fill="var(--red)" fill-opacity=".1"/><path d="M${pts}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>${MON.map((m,i)=>W<460&&i%2?'':`<text x="${X(i)}" y="${H-6}" text-anchor="${i<1?'start':i>10?'end':'middle'}">${m}</text>`).join('')}${mark(hi,-11)}${mark(lo,22)}<line id="cur" y1="${T}" y2="${H-B}" stroke="var(--axis)" visibility="hidden"/></svg>`;
+  const svg=$('line').firstChild,cur=$('cur');let at=11;
+  const go=(i,e)=>{at=Math.max(0,Math.min(11,i));cur.setAttribute('x1',X(at));cur.setAttribute('x2',X(at));cur.setAttribute('visibility','visible');show(e,`<b>${MON[at]} 2025</b><br>${rm(v[at])}${prod<0?`<br>${n0(D.orders[at])} orders`:''}`)};
+  const off=()=>{cur.setAttribute('visibility','hidden');hide()},box=()=>{const b=svg.getBoundingClientRect();return{clientX:b.left+X(at),clientY:b.top+40}};
+  svg.onpointermove=e=>go(Math.round((e.clientX-svg.getBoundingClientRect().left-L)/(W-L-R)*11),e);svg.onpointerleave=svg.onblur=off;
+  svg.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();at=Math.max(0,Math.min(11,at+d));go(at,box())}};
+  $('ltable').innerHTML=`<table><thead><tr><th scope="col">Month</th><th scope="col">Sales (RM)</th>${prod<0?'<th scope="col">Orders</th>':''}</tr></thead><tbody>${v.map((y,i)=>`<tr><td>${MON[i]} 2025</td><td>${n0(y)}</td>${prod<0?`<td>${n0(D.orders[i])}</td>`:''}</tr>`).join('')}</tbody></table>`;
+}
+
+const Q=D.quality,row=(a,b,c='',cls='')=>`<div class="${cls}"><dt>${a}</dt><dd>${b}</dd>${c?`<small>${c}</small>`:''}</div>`,less=v=>'−'+n0(v);
+$('count').innerHTML=row('Rows in the raw file',n0(Q.rows_in))+row('Duplicate rows',less(Q.removed_duplicates),'Exact copies would count the same sale twice.')+row('No customer ID',less(Q.removed_missing_values),'These cannot be linked to a customer.')+row('Returns',less(Q.removed_returns),'A negative quantity is a refund, not a sale.')+row('Price of zero',less(Q.removed_invalid_price),'The real price is unknown, and guessing would add false sales.')+row('Rows used',n0(Q.rows_out),`${n0(N)} orders from ${n0(D.customers.length)} customers. Product names typed differently were matched, not removed.`,'end');
+
+basket();
+let w=0;const draw=()=>{if(w!==innerWidth){w=innerWidth;segments();sales()}};draw();addEventListener('resize',draw);document.fonts?.ready.then(()=>{w=0;draw()});
+</script>
+</body>
+</html>
